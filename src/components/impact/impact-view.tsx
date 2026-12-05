@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
+import { useSession } from "next-auth/react";
 import { motion } from "framer-motion";
 import { Cloud, HeartHandshake, Info, Leaf, Users, Utensils, type LucideIcon } from "lucide-react";
 import { AnimatedCounter } from "@/components/ui/animated-counter";
@@ -32,6 +33,7 @@ function Counter({ icon: Icon, label, value, suffix }: { icon: LucideIcon; label
 }
 
 export function ImpactView() {
+  const { status } = useSession();
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ["impact"],
     queryFn: () => apiFetch<PlatformImpact>("/api/stats"),
@@ -117,7 +119,9 @@ export function ImpactView() {
 
       <div className="mt-10 text-center">
         <Button asChild size="lg">
-          <Link href="/register">Join the movement</Link>
+          <Link href={status === "authenticated" ? "/dashboard" : "/register"}>
+            {status === "authenticated" ? "Go to your dashboard" : "Join the movement"}
+          </Link>
         </Button>
       </div>
     </div>

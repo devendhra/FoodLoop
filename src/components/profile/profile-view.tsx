@@ -247,7 +247,7 @@ function PasswordCard({ hasPassword }: { hasPassword: boolean }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(next.length > 0 && next.length < 8 ? "Password must be at least 8 characters" : null);
 
   const change = useMutation({
     mutationFn: () =>
@@ -302,7 +302,10 @@ function PasswordCard({ hasPassword }: { hasPassword: boolean }) {
               type="password"
               autoComplete="new-password"
               value={next}
-              onChange={(e) => setNext(e.target.value)}
+              onChange={(e) => {
+                setNext(e.target.value);
+                setError(e.target.value.length > 0 && e.target.value.length < 8 ? "Password must be at least 8 characters" : null);
+              }}
             />
           </Field>
           <Field id="confirm-password" label="Confirm new password">

@@ -5,7 +5,7 @@ export const profileSchema = z.object({
   organization: z.string().trim().max(120).optional(),
   phone: z.string().trim().max(20).regex(/^[0-9+()\-\s]*$/, "Enter a valid phone number").optional(),
   address: z.string().trim().max(200).optional(),
-  image: z.string().trim().max(500).regex(/^(\/uploads\/|https?:\/\/)/, "Invalid image URL").optional(),
+  image: z.string().trim().max(500).regex(/^(\/uploads\/|\/api\/images\/|https?:\/\/)/, "Invalid image URL").optional(),
   location: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).optional(),
   servesPeople: z.number({ error: "Enter a number" }).int().min(0).max(10_000_000).optional(),
   serviceArea: z.string().trim().max(120).optional(),
