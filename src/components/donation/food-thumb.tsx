@@ -29,7 +29,7 @@ export function FoodThumb({ src, alt, foodType, className, sizes = "(min-width:1
   return (
     <div className={cn("relative overflow-hidden bg-muted", className)}>
       {src ? (
-        <Image src={src} alt={alt} fill sizes={sizes} preload={preload} unoptimized={src.startsWith("/uploads")} className="object-cover" />
+        <Image src={src} alt={alt} fill sizes={sizes} preload={preload} unoptimized={src.startsWith("/uploads") || src.startsWith("/api/images/")} className="object-cover" />
       ) : (
         <Image
           src={FALLBACKS[foodType]}

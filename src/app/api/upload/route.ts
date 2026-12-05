@@ -1,7 +1,6 @@
-import { createHash, randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { createHash } from "node:crypto";
 import { ApiError, clientKey, handler, ok, rateLimit, requireUser } from "@/lib/api";
+import { UploadedImage } from "@/models/UploadedImage";
 
 export const runtime = "nodejs";
 
@@ -45,7 +44,7 @@ async function uploadToCloudinary(file: File, cfg: CloudinaryConfig) {
   return json.secure_url;
 }
 
-/** Local storage under /public/uploads for dev. On Vercel set CLOUDINARY_URL — serverless disks are read-only. */
+/** Uses Cloudinary when CLOUDINARY_URL is set, otherwise stores the image in MongoDB and serves it from /api/images/:id. */
 export const POST = handler(async (req: Request) => {
   const user = await requireUser();
   rateLimit(clientKey(req, "upload", user.id), 30);
@@ -60,9 +59,10 @@ export const POST = handler(async (req: Request) => {
   const cloudinary = cloudinaryConfig();
   if (cloudinary) return ok({ url: await uploadToCloudinary(file, cloudinary) }, 201);
 
-  const dir = path.join(process.cwd(), "public", "uploads");
-  await mkdir(dir, { recursive: true });
-  const name = `${randomUUID()}.${ext}`;
-  await writeFile(path.join(dir, name), Buffer.from(await file.arrayBuffer()));
-  return ok({ url: `/uploads/${name}` }, 201);
+  const saved = await UploadedImage.create({
+    data: Buffer.from(await file.arrayBuffer()),
+    contentType: file.type,
+    owner: user.id,
+  });
+  return ok({ url: `/api/images/${saved.id}` }, 201);
 });

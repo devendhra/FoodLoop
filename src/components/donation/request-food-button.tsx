@@ -26,8 +26,17 @@ export function RequestFoodButton({ donationId, status, size = "sm", ...rest }: 
       onClick={() => mutate({ donationId, deliveryMode: "pickup" })}
       {...rest}
     >
-      {isPending && <Loader2 className="animate-spin" />}
-      {available ? "Request Food" : status === "requested" ? "Already Requested" : "Not Available"}
+      {isPending ? (
+        <>
+          <Loader2 className="animate-spin" /> Requesting...
+        </>
+      ) : available ? (
+        "Request Food"
+      ) : status === "requested" ? (
+        "Already Requested"
+      ) : (
+        "Not Available"
+      )}
     </Button>
   );
 }
