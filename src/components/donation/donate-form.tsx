@@ -24,13 +24,14 @@ import { apiFetch } from "@/lib/fetcher";
 import { easeOut, slideStep } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-const STEPS = ["Food info", "Quantity & expiry", "Photos", "Pickup", "Review"];
+const STEPS = ["Food info", "Quantity & expiry", "Photos", "Pickup", "Details", "Preview"];
 
 const STEP_FIELDS: FieldPath<DonationFormInput>[][] = [
   ["title", "foodType", "category", "description"],
   ["quantityMeals", "quantityKg", "pickupWindowStart", "pickupWindowEnd", "expiresAt"],
   ["images"],
   ["pickupAddress", "location"],
+  [],
   [],
 ];
 
@@ -40,6 +41,7 @@ const STEP_COPY = [
   { title: "Add photos", body: "Photos help NGOs trust a listing. You can skip this step." },
   { title: "Where can it be collected?", body: "Enter the address and drop a pin so nearby NGOs can find you." },
   { title: "Review and publish", body: "Check everything below. You can go back to change anything." },
+  { title: "Ready to publish?", body: "This is the final preview. Nothing is posted until you confirm." },
 ];
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -276,7 +278,7 @@ export function DonateForm() {
                 </>
               )}
 
-              {step === 4 && (
+              {(step === 4 || step === 5) && (
                 <div>
                   {!!values.images?.length && (
                     <ul className="mb-4 flex gap-2">
@@ -307,6 +309,11 @@ export function DonateForm() {
                   </dl>
                 </div>
               )}
+              {step === 5 && (
+                <p role="status" className="rounded-2xl border border-primary/30 bg-mint p-4 text-sm text-foreground">
+                  Preview only. Press <strong>Publish donation</strong> below to make this listing live for NGOs.
+                </p>
+              )}
             </motion.div>
           </AnimatePresence>
         </div>
@@ -315,9 +322,13 @@ export function DonateForm() {
           <Button type="button" variant="ghost" onClick={() => go(step - 1)} disabled={step === 0 || mutation.isPending}>
             <ArrowLeft /> Back
           </Button>
-          {step < STEPS.length - 1 ? (
+          {step < 4 ? (
             <Button type="button" onClick={onNext}>
               Next <ArrowRight />
+            </Button>
+          ) : step === 4 ? (
+            <Button type="button" onClick={() => go(5)}>
+              Review <ArrowRight />
             </Button>
           ) : (
             <Button type="submit" size="lg" disabled={mutation.isPending}>

@@ -11,7 +11,7 @@ Requirements: Node 20+ and a MongoDB database (Atlas free tier works).
 ```bash
 npm install
 cp .env.example .env.local   # then fill in the values
-npm run seed                 # optional demo data
+npm run seed                 # LOCAL/DEV database only - it deletes all data in that databasepre-existing accounts as having chosen a role
 npm run dev                  # http://localhost:3000
 ```
 
@@ -97,9 +97,71 @@ Impact numbers are **estimates**. Conversion constants live in `src/lib/constant
 
 No machine learning is involved. For each weekday, the app averages the meals a donor listed on that weekday over the last 4 weeks (days without listings count as 0). Predicted next-weekend surplus is the Saturday average plus the Sunday average. Waste-reduction potential is the share of listed meals that expired unclaimed in the last 28 days. Recommendation text comes from fixed rules. Weekdays are grouped in IST (`INSIGHTS_TZ_OFFSET_MINUTES`).
 
+
+## Production deployment (Vercel)
+
+1. **Never run `npm run seed` against the production database.** It wipes Users, Donations, Requests and Notifications and creates accounts with the public password `Password@123`. Keep a separate MongoDB database (or cluster) for development and demo deployments.
+2. **Environment variables** (Vercel -> Project -> Settings -> Environment Variables, then Redeploy):
+
+| Variable | Production value |
+| --- | --- |
+| `MONGODB_URI` | Production Atlas connection string |
+| `NEXTAUTH_SECRET` | `openssl rand -base64 32` |
+| `NEXTAUTH_URL` | `https://<your-domain>` (must match the domain exactly, https, no trailing slash) |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | From the OAuth client in Google Cloud Console |
+| `GITHUB_ID` / `GITHUB_SECRET` | Optional |
+| `CLOUDINARY_URL` | `cloudinary://<api_key>:<api_secret>@<cloud_name>` |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Optional; without them email links are only logged on the server |
+
+3. **Google sign-in:** in Google Cloud Console -> Credentials -> your OAuth client, add `https://<your-domain>/api/auth/callback/google` under *Authorized redirect URIs* and `https://<your-domain>` under *Authorized JavaScript origins*. `http://` and `localhost` URIs do not work for the live site. Changes can take a few minutes to a few hours.
+4. **Images / Cloudinary:** create a free Cloudinary account -> Dashboard -> *Account Details* shows Cloud name; *API Keys* (or *Product Environment Credentials*) shows the API key and secret. Set `CLOUDINARY_URL=cloudinary://KEY:SECRET@CLOUD`. Without it, uploads fall back to MongoDB (`/api/images/:id`), which works everywhere but uses database storage and bandwidth. Free tier limits: 25 credits/month, 10 GB storage.
+5. **MongoDB Atlas:** Network Access -> allow `0.0.0.0/0` (or Vercel IPs). Pick an Atlas region close to your Vercel function region.
+6. **First admin:** there is no public admin sign-up. Create the admin user directly in MongoDB (bcrypt hash of a strong password, `role: "admin"`, `isVerified: true`, `roleSelected: true`), or run the seed script once on a throwaway database and copy the admin document over. Change the password after first login.
+7. **Backfill roles:** after deploying the role-selection change, run `npm run backfill:roles` once with the production `MONGODB_URI`, otherwise existing accounts are sent to `/choose-role`.
+
+### Cold starts on serverless
+
+A cold start is the delay when a function wakes up (loading Next.js and opening the Mongo connection). To reduce it:
+
+- Use the same region for Vercel functions and the Atlas cluster (e.g. `bom1` / `ap-south-1`).
+- Enable Fluid compute / a warmer plan on Vercel; Hobby functions sleep when idle.
+- `connectDB()` caches the connection, but a brief Atlas wake-up can still fail the first request. Retry `mongoose.connect` with backoff if you see intermittent 500s right after idle periods.
+- Load heavy libraries (Leaflet, Recharts, GSAP) only on the pages that need them.
+- For a truly warm server, host on Railway/Render/a VPS instead of serverless; you lose Vercel's zero-config deploys.
+
+### Giving HR / interviewers access
+
+Recommended, in order of preference:
+
+1. **A live demo deployment** connected to a *seeded dev database* (never production). Share the URL and the seed accounts table below.
+2. **A private repo + live demo.** Keep the repo private; share screenshots and a short architecture note in the README instead of admin credentials.
+3. **Admin account for reviewers:** do NOT publish the seed admin password or keep a public admin login on production. If reviewers need the admin panel, create a temporary admin account with a strong random password, share it privately, and delete it afterwards. Alternatively add a read-only "demo admin" role.
+4. **Screenshots/GIFs in `docs/screenshots/`** for the README: landing, donate flow, find food map, request tracking timeline, dashboards, admin verification queue.
+
+### User guides
+
+**Donor**
+1. Register (email or Google/GitHub) or sign in. Email/password users must verify their email; OAuth users pick a role on first sign-in.
+2. Open **Donate Food**: step through food info, quantity & expiry, photos (up to 4, max 5 MB each), pickup address and map pin, then Details, Preview and *Publish donation*. Nothing is posted until you press Publish.
+3. Donors are verified automatically (blue check on listings).
+4. **Requests** shows NGO requests: Accept or Decline. On accept you receive nothing, but the NGO gets a 6-digit pickup code; ask them for it when they arrive.
+5. Mark **Picked Up**, then **Completed**. Expired listings are marked automatically.
+6. **Find Food** -> **Favorites** saves listings in your browser.
+
+**NGO**
+1. Register as an NGO with organization name, registration number and service area (or pick NGO after Google sign-in and fill the same fields).
+2. Wait for admin verification (Admin -> Verification queue). Until then *Request Food* returns "awaiting admin verification".
+3. **Find Food**: search, filter by type/category, or Near Me (geo radius). Open a listing and press **Request Food**.
+4. When the donor accepts, you get the 6-digit pickup code on the request. Enter it to mark **Picked Up**, then **Completed**.
+
+**Admin**
+1. Log in with the admin account -> **Admin** in the sidebar.
+2. **Verification queue**: approve or reject NGOs. Only verified NGOs can request food.
+3. **Users / Donations / Requests**: search, sort, paginate, override statuses, verify users.
+
 ## Known limitations
 
-- **Uploads** are written to `public/uploads`, which works locally but not on serverless hosts with a read-only disk (such as Vercel). Swap `src/app/api/upload/route.ts` for Cloudinary or S3 before deploying there.
+- **Uploads** use Cloudinary when `CLOUDINARY_URL` is set, otherwise images are stored in MongoDB and served from `/api/images/:id`. Old `/uploads/...` URLs from before this change no longer resolve.
 - **Rate limiting** is in memory and per instance; use a shared store such as Redis for multi-instance deployments.
 - **Favorites** are stored in `localStorage`, not the database.
 - **Password reset** is not implemented.
