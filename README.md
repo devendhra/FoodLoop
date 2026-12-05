@@ -44,7 +44,13 @@ OAuth callback URLs: `http://localhost:3000/api/auth/callback/google` and `.../g
 `npm run dev` · `npm run build` · `npm start` · `npm run lint` · `npm run seed`
 
 ## Screenshots
+<img width="1917" height="972" alt="image" src="https://github.com/user-attachments/assets/192c224a-cbc1-462d-809d-692704875b0a" />
+<img width="1917" height="967" alt="image" src="https://github.com/user-attachments/assets/f8994514-719d-4155-92eb-824683f5a54b" />
+<img width="1917" height="963" alt="image" src="https://github.com/user-attachments/assets/e1e402af-9af5-4775-b09b-b3f3de09ab9e" />
+
 <img width="1917" height="970" alt="image" src="https://github.com/user-attachments/assets/dceb7847-5de1-4a2c-9143-5627456dd1ec" />
+<img width="1917" height="975" alt="image" src="https://github.com/user-attachments/assets/76258839-9758-45ab-94f8-6ecc49da6939" />
+<img width="1917" height="972" alt="image" src="https://github.com/user-attachments/assets/9ad8c82a-41bb-4ece-b3c3-49d9d339f411" />
 
 No screenshots are committed yet. Run the app with the seed data and capture the pages below into `docs/screenshots/` if you want to embed them here: landing, login, donor dashboard, donate form, find food, donation details, request tracking, AI insights, impact.
 
